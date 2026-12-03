@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { JobView, UserRecipe } from '../src/lib/api';
 import { jobId, makeJob, mediaUrl, MODELS, mockEstimates, outputsOf, serveJob, serveJobList, serveMedia, serveSaves } from './generation';
+import { mainNav } from './main-nav';
 import { expect, makeUser, test, type MockApi } from './mock-api';
 import { makeRecipe, makeVersion, MUG_TEMPLATE, recipeId, serveRecipes, versionId } from './user-recipes';
 
@@ -93,7 +94,8 @@ test.describe('the recipes list', () => {
     ]);
     await open(page, api, '/recipes');
 
-    const cards = page.getByRole('listitem').filter({ has: page.getByRole('link') });
+    // In the page: the main menu is a list of links too.
+    const cards = page.getByRole('main').getByRole('listitem').filter({ has: page.getByRole('link') });
     await expect(cards).toHaveCount(3);
     const mug = cards.filter({ hasText: 'Mug on a kitchen shelf' });
     await expect(mug.getByRole('link', { name: 'Mug on a kitchen shelf' })).toHaveAttribute('href', `/recipes/${recipeId(1)}`);
@@ -441,15 +443,16 @@ test.describe('navigation', () => {
     serveRecipes(api, []);
     await open(page, api, '/dashboard');
 
-    // The header's row or, on a phone, the row below it: whichever is shown.
-    const nav = page.getByRole('navigation', { name: 'Main' });
+    // The column on the left or, on a phone, the drawer the header's Menu opens.
+    const nav = await mainNav(page);
     await expect(nav.getByRole('link')).toHaveText(
       ['Dashboard', 'Image Studio', 'Video Studio', 'Chat', 'History', 'Recipes', 'Batches', 'API keys', 'MCP documentation', 'Billing', 'Settings']);
-    // On a phone the links are one row that scrolls sideways: the page itself never does.
+    // The drawer covers the page; the page itself never scrolls sideways.
     expect(await noOverflow(page)).toBe(true);
     await nav.getByRole('link', { name: 'Recipes' }).click();
     await expect(page).toHaveURL('/recipes');
     await expect(page.getByRole('heading', { level: 1, name: 'Recipes' })).toBeVisible();
+    await mainNav(page);
     await expect(nav.getByRole('link', { name: 'Recipes' })).toHaveAttribute('aria-current', 'page');
     expect(await noOverflow(page)).toBe(true);
   });
@@ -463,9 +466,10 @@ test.describe('navigation', () => {
     await serveMedia(page);
     await page.goto('/recipes');
 
-    const nav = page.getByRole('navigation', { name: 'Main' });
+    const nav = await mainNav(page);
     await expect(nav.getByRole('link')).toHaveText(
-      ['Dashboard', 'Image Studio', 'Video Studio', 'Chat', 'History', 'Recipes', 'Batches', 'API keys', 'MCP documentation', 'Billing', 'Settings', 'Invite', 'Admin']);
+      ['Dashboard', 'Image Studio', 'Video Studio', 'Chat', 'History', 'Recipes', 'Batches', 'API keys', 'MCP documentation', 'Billing', 'Settings', 'Invite',
+        'Proposals', 'Catalog', 'Users', 'Overview', 'Feature status', 'Community']);
     // One line each: every link is as tall as the shortest label's.
     const heights = await nav.getByRole('link').evaluateAll((links) => links.map((link) => (link as HTMLElement).offsetHeight));
     expect(new Set(heights).size).toBe(1);

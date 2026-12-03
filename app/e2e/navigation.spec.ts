@@ -1,3 +1,4 @@
+import { closeMainNav, mainNav } from './main-nav';
 import { expect, makeUser, problem, sessionCleared, sessionStarted, test } from './mock-api';
 import { makeProfile } from './community';
 import { GALLERY_ORIGIN } from './api-origin';
@@ -9,7 +10,7 @@ const REFERRALS = { enabled: true, code: 'ABCDEFGH', referrer_reward_cents: 100,
 test('grouped navigation exposes every core destination without sideways scrolling or writes', async ({ page, api }) => {
   await api.signIn(makeUser({ email: 'ada@example.test' }));
   await page.goto('/dashboard');
-  const nav = page.getByRole('navigation', { name: 'Main', exact: true });
+  const nav = await mainNav(page);
   await expect(nav.getByRole('link')).toHaveText(CORE);
   for (const group of ['Create', 'Library', 'Developer tools', 'Account']) {
     await expect(nav.getByText(group, { exact: true })).toBeVisible();
@@ -27,7 +28,7 @@ test('optional navigation stays hidden while loading and on denied discovery, th
   api.on('GET', '/v1/profile', async () => { await waiting; return { json: makeProfile() }; });
   api.on('GET', '/v1/referrals/me', async () => { await waiting; return { json: REFERRALS }; });
   await page.goto('/dashboard');
-  const nav = page.getByRole('navigation', { name: 'Main', exact: true });
+  const nav = await mainNav(page);
   await expect(nav.getByRole('link', { name: 'Batches', exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Following' })).toHaveCount(0);
   await expect(nav.getByRole('link', { name: 'Invite' })).toHaveCount(0);
@@ -37,6 +38,8 @@ test('optional navigation stays hidden while loading and on denied discovery, th
   api.on('GET', '/v1/profile', problem(403, 'Forbidden'));
   api.on('GET', '/v1/referrals/me', problem(503, 'Unavailable'));
   await page.reload();
+  await mainNav(page);
+  await expect(nav.getByRole('link', { name: 'Batches', exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Following' })).toHaveCount(0);
   await expect(nav.getByRole('link', { name: 'Invite' })).toHaveCount(0);
 });
@@ -62,7 +65,8 @@ test(`late account discovery cannot enable links for a ${nextAccount} account se
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL('/dashboard');
   release();
-  const nav = page.getByRole('navigation', { name: 'Main', exact: true });
+  const nav = await mainNav(page);
+  await expect(nav.getByRole('link', { name: 'Batches', exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Following' })).toHaveCount(0);
   await expect(nav.getByRole('link', { name: 'Invite' })).toHaveCount(0);
 });
@@ -71,16 +75,21 @@ test(`late account discovery cannot enable links for a ${nextAccount} account se
 test('the menu is keyboard usable, keeps focus and current-page indication, and fits narrow screens', async ({ page, api }, testInfo) => {
   await api.signIn(makeUser({ email: 'ada@example.test' }));
   await page.goto('/dashboard');
-  const menu = page.locator('header summary');
-  await menu.focus();
+  const nav = await mainNav(page);
+  // A section closes and opens from the keyboard, and the focus stays on it.
+  const library = nav.getByRole('button', { name: 'Library', exact: true });
+  await library.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link')).toHaveCount(0);
-  await expect(menu).toBeFocused();
+  await expect(library).toHaveAttribute('aria-expanded', 'false');
+  await expect(nav.getByRole('link', { name: 'History' })).toHaveCount(0);
+  await expect(library).toBeFocused();
   await page.keyboard.press('Space');
+  await expect(library).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Dashboard' })).toBeFocused();
-  await expect(page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('link', { name: 'History' })).toBeFocused();
+  await expect(nav.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
   if (process.env.R15_CAPTURE_EVIDENCE === '1') {
+    await closeMainNav(page);
     await page.screenshot({ path: testInfo.outputPath(`dashboard-${testInfo.project.name}-light.png`), fullPage: true });
     await page.getByRole('button', { name: 'Switch to dark mode' }).click();
     await page.screenshot({ path: testInfo.outputPath(`dashboard-${testInfo.project.name}-dark.png`), fullPage: true });

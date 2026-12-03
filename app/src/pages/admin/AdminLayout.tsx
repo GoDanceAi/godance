@@ -1,8 +1,8 @@
-import { Link, Navigate, NavLink, Outlet } from 'react-router-dom';
+import { Link, Navigate, Outlet } from 'react-router-dom';
 import { useAdmin } from '../../lib/admin';
-import { MODERATOR_ROLES } from './CommunityPage';
 
-// Shell for /admin/*: sub-nav tabs + client-side guard. Plain users are
+// Shell for /admin/*: heading + client-side guard. The console's pages are
+// the Admin section of the main menu (components/Layout.tsx). Plain users are
 // bounced to the dashboard (the backend role gate 403s them regardless).
 export default function AdminLayout() {
   const { isAdmin, role, needsTwoFactor, loading } = useAdmin();
@@ -29,26 +29,12 @@ export default function AdminLayout() {
     return <Navigate to="/dashboard" replace />;
   }
 
-  const tabClass = ({ isActive }: { isActive: boolean }) =>
-    `nav-link ${isActive ? 'active' : ''}`;
-
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold tracking-tight text-fg">Admin</h1>
         <span className="pill pill-violet">{role?.toLowerCase()} console</span>
       </div>
-      <nav aria-label="Admin navigation" className="mt-4 flex flex-wrap items-center gap-1 border-b border-border pb-2">
-        <NavLink to="/admin/proposals" className={tabClass}>Proposals</NavLink>
-        <NavLink to="/admin/catalog" className={tabClass}>Catalog</NavLink>
-        <NavLink to="/admin/users" className={tabClass}>Users</NavLink>
-        <NavLink to="/admin/overview" className={tabClass}>Overview</NavLink>
-        {role === 'ADMIN' && <NavLink to="/admin/features" className={tabClass}>Feature status</NavLink>}
-        {/* Moderation is for the roles the API lets moderate. */}
-        {MODERATOR_ROLES.some((each) => each === role) && (
-          <NavLink to="/admin/community" className={tabClass}>Community</NavLink>
-        )}
-      </nav>
       <div className="mt-6">
         <Outlet />
       </div>

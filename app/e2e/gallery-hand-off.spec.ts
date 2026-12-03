@@ -1,6 +1,7 @@
 import type { Page, Request } from '@playwright/test';
 import { GALLERY_ORIGIN } from './api-origin';
 import { jobId, makeJob, MEDIA_ORIGIN, MODELS, mockEstimates, serveJob, serveMedia } from './generation';
+import { mainNav } from './main-nav';
 import { expect, makeUser, sessionStarted, type MockApi } from './mock-api';
 import {
   IMAGE_SLUG,
@@ -393,7 +394,7 @@ test.describe('an empty Studio', () => {
       .toHaveAttribute('src', `${MEDIA_ORIGIN}/gallery/street-scene-1-480.webp`);
     await expect(page.getByRole('link', { name: 'Browse the gallery' })).toHaveAttribute('href', `${GALLERY_ORIGIN}/gallery`);
 
-    await page.getByRole('navigation', { name: 'Studio' }).getByRole('link', { name: 'Video' }).click();
+    await (await mainNav(page)).getByRole('link', { name: 'Video Studio' }).click();
     await expect(page).toHaveURL('/create/video');
     await expect(examples(page)).toHaveText(['Koi pond in the rain', 'Rain on a tin roof']);
 
