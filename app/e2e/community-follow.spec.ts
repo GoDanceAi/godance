@@ -11,6 +11,7 @@ import {
   servePublicRecipes,
 } from './community';
 import { MODELS, mockEstimates, serveMedia } from './generation';
+import { mainNav } from './main-nav';
 import { expect, test, type MockApi } from './mock-api';
 
 // Round 14 brief 02: following authors. A Follow button where a community
@@ -42,7 +43,7 @@ test.describe('following an author', () => {
     serveFollows(api, [AUTHOR], [RECIPE]);
     await page.goto('/dashboard');
 
-    await page.getByRole('link', { name: 'Following' }).click();
+    await (await mainNav(page)).getByRole('link', { name: 'Following' }).click();
     await expect(page).toHaveURL('/following');
     await expect(page.getByRole('heading', { level: 1, name: 'Following' })).toBeVisible();
     await expect(page.getByRole('article', { name: RECIPE.title })).toBeVisible();

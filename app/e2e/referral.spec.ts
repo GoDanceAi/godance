@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { mainNav } from './main-nav';
 import { MockApi, expect, problem, sessionStarted, test } from './mock-api';
 import type { Reply } from './mock-api';
 
@@ -203,7 +204,7 @@ test.describe('the referral page', () => {
 
     await page.goto('/dashboard');
     // Invite is in the same Account group on desktop and mobile.
-    const nav = page.getByRole('navigation', { name: 'Main' });
+    const nav = await mainNav(page);
     await expect(nav.getByRole('link')).toHaveText(
       ['Dashboard', 'Image Studio', 'Video Studio', 'Chat', 'History', 'Recipes', 'Batches', 'API keys', 'MCP documentation', 'Billing', 'Settings', 'Invite']);
     // The extra entry doesn't push the page sideways, phone included.

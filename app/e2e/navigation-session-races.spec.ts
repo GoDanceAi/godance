@@ -1,4 +1,5 @@
 import type { Request } from '@playwright/test';
+import { mainNav } from './main-nav';
 import { expect, makeUser, problem, sessionCleared, sessionStarted, test } from './mock-api';
 import { makeProfile } from './community';
 
@@ -52,7 +53,7 @@ for (const probe of PROBES) {
       await expect(page.getByRole('button', { name: 'Log out', exact: true })).toBeVisible();
       // Sign-in may restore the old private-library destination. Move to
       // B's Dashboard before delivering A's delayed response.
-      await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Dashboard', exact: true }).click();
+      await (await mainNav(page)).getByRole('link', { name: 'Dashboard', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Hi, Next.' })).toBeVisible();
       release();
       await settled;
@@ -60,7 +61,7 @@ for (const probe of PROBES) {
       await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
       await expect(page).toHaveURL('/dashboard');
       await expect(page.getByRole('heading', { name: 'Hi, Next.' })).toBeVisible();
-      const main = page.getByRole('navigation', { name: 'Main', exact: true });
+      const main = await mainNav(page);
       await expect(main.getByRole('link', { name: 'Following', exact: true })).toHaveCount(0);
       await expect(main.getByRole('link', { name: 'Invite', exact: true })).toHaveCount(0);
     });

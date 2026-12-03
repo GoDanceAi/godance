@@ -88,7 +88,8 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
 export type IconName =
   | 'dashboard' | 'chat' | 'key' | 'billing' | 'settings'
   | 'copy' | 'chevronRight' | 'arrowRight' | 'plus' | 'book'
-  | 'eye' | 'eyeOff' | 'bookmark' | 'bookmarkFilled';
+  | 'eye' | 'eyeOff' | 'bookmark' | 'bookmarkFilled'
+  | 'create' | 'code' | 'user' | 'menu' | 'close';
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   const s = {
@@ -130,6 +131,16 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
       return <svg {...s}><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z" /></svg>;
     case 'bookmarkFilled':
       return <svg {...s}><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z" fill="currentColor" /></svg>;
+    case 'create':
+      return <svg {...s}><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z" /><path d="M19 15v5M16.5 17.5h5" /></svg>;
+    case 'code':
+      return <svg {...s}><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16" /></svg>;
+    case 'user':
+      return <svg {...s}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>;
+    case 'menu':
+      return <svg {...s}><path d="M4 6h16M4 12h16M4 18h16" /></svg>;
+    case 'close':
+      return <svg {...s}><path d="M6 6l12 12M18 6L6 18" /></svg>;
     default:
       return null;
   }

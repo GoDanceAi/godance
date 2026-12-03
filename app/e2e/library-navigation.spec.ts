@@ -1,3 +1,4 @@
+import { mainNav } from './main-nav';
 import { expect, makeUser, problem, sessionStarted } from './mock-api';
 import { test, IMAGE_SLUG, imageRecipe, indexEntry } from './mock-gallery';
 import { serveRecipes } from './user-recipes';
@@ -25,10 +26,10 @@ test('gallery bookmarks have a persistent home distinct from versioned recipes a
   await expect(bookmarks.getByRole('listitem')).toHaveCount(2);
   await bookmarks.getByRole('link', { name: 'Paper lantern street at dusk' }).click();
   await expect(page.getByLabel('Prompt', { exact: true })).toHaveValue(/^A narrow street/);
-  await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Recipes', exact: true }).click();
+  await (await mainNav(page)).getByRole('link', { name: 'Recipes', exact: true }).click();
   await bookmarks.getByRole('link', { name: 'removed-example', exact: true }).click();
   await expect(page.getByText("That recipe couldn't be loaded from the gallery, so the form starts empty.")).toBeVisible();
-  await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Recipes', exact: true }).click();
+  await (await mainNav(page)).getByRole('link', { name: 'Recipes', exact: true }).click();
   await bookmarks.getByRole('button', { name: 'Remove removed-example from gallery bookmarks' }).click();
   await expect(bookmarks.getByRole('listitem')).toHaveCount(1);
   expect(api.callsTo('POST', '/v1/images/generations')).toHaveLength(0);
