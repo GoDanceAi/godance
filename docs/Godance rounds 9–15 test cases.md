@@ -2,13 +2,13 @@
 
 Nov 16, 2026 · @Mr. Tiger
 
-Run these 259 cases on staging that includes rounds 9–15. Round 15 was merged on Nov 16, 2026, in this order: [admin #65](https://github.com/GoDanceAi/godance/pull/65), [site #67](https://github.com/GoDanceAi/godance/pull/67), [navigation #68](https://github.com/GoDanceAi/godance/pull/68), [billing #66](https://github.com/GoDanceAi/godance/pull/66), [chat #69](https://github.com/GoDanceAi/godance/pull/69). Integration reference: `22b4f47bb89cf91c6325e5237c8c7199ccea4c33`. Each row is one check with steps and an expected result: set Result as you go and put the bug link in Notes. Repository review and automated CI do not count as running these staging cases; all results remain **Not run** until performed.
+Run these 259 cases on production (api.godance.ai, app.godance.ai and godance.ai), which includes rounds 9–15. Round 15 was merged on Nov 16, 2026, in this order: [admin #65](https://github.com/GoDanceAi/godance/pull/65), [site #67](https://github.com/GoDanceAi/godance/pull/67), [navigation #68](https://github.com/GoDanceAi/godance/pull/68), [billing #66](https://github.com/GoDanceAi/godance/pull/66), [chat #69](https://github.com/GoDanceAi/godance/pull/69). Integration reference: `22b4f47bb89cf91c6325e5237c8c7199ccea4c33`. Each row is one check with steps and an expected result: set Result as you go and put the bug link in Notes. Repository review and automated CI do not count as running these cases; all results remain **Not run** until performed.
 
 ## How to run
 
-Record the staging build before running: `GET $API/healthz` shows the API commit; also record the app and marketing build commits, which may differ after frontend-only changes. Confirm each surface contains its relevant Round 15 changes, and record the switches used. `$API`, `$APP` and `$SITE` stand for the staging API, app and marketing site. Priority: **P0** blocks release (money, safety, security), **P1** is core behaviour, **P2** is edge or polish. Cases marked *dev-assisted* need a developer for time travel, request fault injection, fixture inspection or log access.
+Record the production build before running: `GET $API/healthz` shows the API commit; also record the app and marketing build commits, which may differ after frontend-only changes. Confirm each surface contains its relevant Round 15 changes, and record the switches used. `$API`, `$APP` and `$SITE` stand for the production API, app and marketing site. Production is the only server, so a switch turned on reaches real users: keep it on only while its section runs. Priority: **P0** blocks release (money, safety, security), **P1** is core behaviour, **P2** is edge or polish. Cases marked *dev-assisted* need a developer for time travel, request fault injection, fixture inspection or log access.
 
-Keep production unchanged. Its public rollout variables `PUBLIC_SITE_DISCOVERY_ENABLED`, `COMMUNITY_ENABLED` and `GALLERY_RUN_THIS` remain `false`; the test matrix below is for isolated staging/local builds. Round 15 adds no backend activation switch. It adds navigation and UI over existing APIs, plus the read-only ADMIN endpoint. Do not interpret a configured-on admin status as user eligibility, approved content, provider health or a marketing deployment.
+`PUBLIC_SITE_DISCOVERY_ENABLED` stays `false` in production; its on and malformed variants run on local builds. `COMMUNITY_ENABLED` and `GALLERY_RUN_THIS` go on only while their own cases run, then back to `false`. Cases that need fault injection, or fixtures production must not hold, run on local builds. Round 15 adds no backend activation switch. It adds navigation and UI over existing APIs, plus the read-only ADMIN endpoint. Do not interpret a configured-on admin status as user eligibility, approved content, provider health or a marketing deployment.
 
 ### Test accounts
 
@@ -23,9 +23,9 @@ Keep production unchanged. Its public rollout variables `PUBLIC_SITE_DISCOVERY_E
 
 API keys on A1: `$KEY_ASYNC` (image response async), `$KEY_SYNC` (explicitly set `image_response: "sync"`), `$KEY_CAP` (daily cap 100 cents).
 
-### Switches to set on staging
+### Switches to set on production
 
-Use only staging configuration changes needed by a case; record and restore every non-default setting. Backend runtime settings and marketing build variables are separate. MCP is configured on by default; do not treat every status as default-off.
+Use only the production configuration changes a case needs; record and restore every non-default setting as soon as its section is done. Backend runtime settings and marketing build variables are separate. MCP is configured on by default; do not treat every status as default-off.
 
 | Setting | Ships as | Set for testing |
 | --- | --- | --- |
@@ -34,32 +34,58 @@ Use only staging configuration changes needed by a case; record and restore ever
 | `IMAGES_NEW_KEY_RESPONSE`, `IMAGES_SYNC_WAIT` | async, 90s | keep async; 90s except 5s for R10-IMG-05, then restore 90s |
 | `INPUTS_ENABLED`, `INPUTS_ALLOW_PEOPLE`, `INPUTS_CHECK_MODEL` | false, false, empty | true, false, a vision model the region allows (round 11 on) |
 | `BATCHES_MAX_ROWS`, `BATCHES_MAX_UNFINISHED` | 500, 2 | defaults |
-| `PUBLIC_SITE_DISCOVERY_ENABLED` (marketing build only) | false when unset/empty | off build first; separate explicit true build for R15-SIT; malformed-value local build case |
-| Gallery: `GALLERY_MEDIA_BASE_URL`, `GALLERY_REMOVAL_CONTACT`, `GALLERY_OUTPUT_LICENCE`, `GALLERY_RUN_THIS` | empty, empty, empty, false | staging media base, removal contact and output licence; Run this true |
+| `PUBLIC_SITE_DISCOVERY_ENABLED` (marketing build only) | false when unset/empty | false in production; true and malformed-value variants on local builds for R15-SIT |
+| Gallery: `GALLERY_MEDIA_BASE_URL`, `GALLERY_REMOVAL_CONTACT`, `GALLERY_OUTPUT_LICENCE`, `GALLERY_RUN_THIS` | empty, empty, empty, false | production media base, removal contact and output licence; Run this true only while its cases run |
 | Open list: repo variable `OPEN_LIST_REPO`, secret `OPEN_LIST_DEPLOY_KEY` | unset | set only for R13-LST-05 |
 | Community: `COMMUNITY_ENABLED` (API runtime and marketing build) | false in both | true in both for publishing and public pages |
-| BYOK: `BYOK_PROVIDERS` (`godance.byok.providers`) | empty | one supported provider allowed in the staging region, such as `OPENAI` |
+| BYOK: `BYOK_PROVIDERS` (`godance.byok.providers`) | empty | one supported provider allowed in the production region, such as `OPENAI` |
 | Routing: `ROUTING_USER_POLICIES_ENABLED`, `ROUTING_USER_POLICIES_ALLOW_LIST` | false, empty (all accounts once enabled) | true; empty or the test accounts’ email addresses |
-| MCP: bound property `godance.mcp.enabled` | true | read actual staging configuration; developer may set false in an isolated alternate-configuration test; no new `MCP_ENABLED` environment wiring |
+| MCP: bound property `godance.mcp.enabled` | true | read actual production configuration; the set-false variant runs on a local build; no new `MCP_ENABLED` environment wiring |
 
-For dedicated staging builds, supply `VITE_API_URL=$API` and `VITE_GALLERY_URL=$SITE` to the app, and `PUBLIC_API_BASE=$API` and `PUBLIC_APP_URL=$APP` to marketing. Otherwise gallery/public-index reads can target the production site by default. The production GitHub workflow maps public marketing repository variables in `.github/workflows/deploy-frontends.yml`; use that wiring as a reference for the separate staging build, without changing production variables. Cloudflare dashboard values alone do not configure an earlier GitHub build. Keep local fixture paths such as `GALLERY_CONTENT_DIR` local; never publish QA content as a real gallery or approve submissions just to satisfy discovery checks.
+Production site switches are repository variables (GitHub → Settings → Secrets and variables → Actions → Variables), mapped in `.github/workflows/deploy-frontends.yml`. They apply on the next Frontend CI/CD run (Actions → Frontend CI/CD → Run workflow, on `main`); Cloudflare dashboard values alone do not change a GitHub build. For local builds, supply `VITE_API_URL=$API` and `VITE_GALLERY_URL=$SITE` to the app, and `PUBLIC_API_BASE=$API` and `PUBLIC_APP_URL=$APP` to marketing. Keep local fixture paths such as `GALLERY_CONTENT_DIR` local; never publish QA content as a real gallery or approve submissions just to satisfy discovery checks.
 
-`PUBLIC_SITE_DISCOVERY_ENABLED` gates the new marketing shell/home and `/create` + `/integrations`; it does not turn on Gallery, Community, comparisons, Run this, or backend capabilities. Community can be published with discovery off when its own runtime/build gates and approved content permit it. App Following additionally needs account permission; its empty-state Community CTA requires a readable public index. Hosting-provided CORS matters independently of discovery: test the actual staging host, not just emitted `_headers` rules.
+`PUBLIC_SITE_DISCOVERY_ENABLED` gates the new marketing shell/home and `/create` + `/integrations`; it does not turn on Gallery, Community, comparisons, Run this, or backend capabilities. Community can be published with discovery off when its own runtime/build gates and approved content permit it. App Following additionally needs account permission; its empty-state Community CTA requires a readable public index. Hosting-provided CORS matters independently of discovery: test the actual production host, not just emitted `_headers` rules.
+
+### Changing a backend switch
+
+A developer changes backend switches. They live in `backend/deploy/.env.prod` on the server, and the backend must be recreated to read them. A recreate without `BACKEND_TAG` silently starts an old build, so follow these steps (from [`backend/deploy/README.md`](../backend/deploy/README.md)):
+
+1. Edit `/opt/godance/backend/deploy/.env.prod` and note the old value.
+2. Recreate the backend on the release it is running:
+
+   ```bash
+   cd /opt/godance/backend
+   C="docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.prod"
+   img=$(docker inspect --format '{{.Config.Image}}' "$($C ps -q backend)")
+   echo "$img"     # must end in a 40-character commit sha; stop if it ends in :latest
+   export BACKEND_TAG=${img##*:}
+   $C up -d --no-build backend
+   ```
+
+3. Check before testing:
+   - `$C ps backend`: the image ends in the same sha.
+   - `GET $API/healthz`: `git_sha` is the first 7 characters of that sha.
+   - Account → Admin → Feature status (an ADMIN with two-factor on) shows inputs, community, bring your own key, routing policies, referrals and MCP. Other switches show only in behaviour.
+4. When the section is done, put the default back and recreate the same way.
+
+`docker compose restart backend` does not apply a change; it keeps the old settings. Never run `up` for the backend without `BACKEND_TAG`.
+
+If the image ends in `:latest`, or `git_sha` is not the expected commit, stop: the server is on an old build. Redeploy `main` from GitHub (Actions → Backend CI/CD → Run workflow, on `main`). A developer then resets background jobs left in `ERROR` ([deploy README, "After an old build has run"](../backend/deploy/README.md#after-an-old-build-has-run)). Re-run any case recorded on the wrong build.
 
 ### Test data
 
 - Images: a product PNG on a plain background, a JPEG with GPS EXIF, a WebP, a GIF renamed to `.png`, a file over 20 MB, an image over 40 megapixels, and a photo of a consenting staff member.
 - Video frames: one 1280x720 and one 720x1280 still.
 - CSV files for batches: 3 rows; quoted fields with commas and line breaks; a UTF-8 byte-order mark; 501 rows; an `.xlsx` workbook.
-- Payments: Stripe test cards, NOWPayments sandbox.
-- Round 15: synthetic recent usage with a distinctive internal `providerCostCents`, saved-card/no-card and auto-recharge failure fixtures, completed/interrupted chat answers, multiple saved conversations, and a 255-character unbroken chat title. Inject slow, denied, failed and lost-response cases through a staging-only test harness/proxy; do not alter production or log transcripts/credentials.
+- Payments: production takes real cards and USDT. Use the smallest amounts a case allows and refund them afterwards; Stripe test cards and the NOWPayments sandbox work only on local builds.
+- Round 15: synthetic recent usage with a distinctive internal `providerCostCents`, saved-card/no-card and auto-recharge failure fixtures, completed/interrupted chat answers, multiple saved conversations, and a 255-character unbroken chat title. Inject slow, denied, failed and lost-response cases through a test harness/proxy on a local build; never inject faults into production, and never log transcripts or credentials.
 - Site builds: all optional variables unset for deterministic legacy parity; separate discovery-on builds with Gallery/Community off, empty, available and failed. Use the same controlled catalog response, Node/npm/lockfile, locale, timezone and year for both sides of the parity comparison.
 
 ### Tools
 
-curl; the OpenAI Python SDK (`pip install openai`); MCP Inspector or Claude Code as an MCP client; n8n in Docker with a Google Sheet; `exiftool`; a desktop browser plus mobile emulation, in light and dark, including 320px width; keyboard/screen reader and network inspection. Use a staging-only request harness for fault injection and the existing build/parity evidence for developer-assisted comparisons.
+curl; the OpenAI Python SDK (`pip install openai`); MCP Inspector or Claude Code as an MCP client; n8n in Docker with a Google Sheet; `exiftool`; a desktop browser plus mobile emulation, in light and dark, including 320px width; keyboard/screen reader and network inspection. Use a request harness on local builds for fault injection and the existing build/parity evidence for developer-assisted comparisons.
 
-Round 15 cases use synthetic model responses and sandbox/stubbed payment/configuration writes. They do not require a real charge, saved live card or paid generation. The older generation/payment cases require a separately agreed staging budget and sandbox setup. A checkout return URL is never evidence that payment succeeded.
+Round 15 cases use synthetic model responses and sandbox/stubbed payment/configuration writes. They do not require a real charge, saved live card or paid generation. The older generation and payment cases run on production with real providers and real charges: agree a budget first and refund test payments afterwards. A checkout return URL is never evidence that payment succeeded.
 
 ### Recording results
 
@@ -76,10 +102,10 @@ Referral credits both sides once, on the invited user's first qualifying top-up;
 | R9-REF-03 | P0 | Claim after password sign-up | Open A1's link in a private window; sign up A2 with a password; verify email | Claim sent once after sign-in; Billing shows A2's pending reward and the qualifying top-up | Not run |  |
 | R9-REF-04 | P1 | Claim after social sign-in | Open the link; sign up with Google | Claimed after the OAuth round trip | Not run |  |
 | R9-REF-05 | P1 | Claim in another tab | Open the link, then complete sign-up from the email in a new tab | Claimed once; stored code cleared | Not run |  |
-| R9-REF-06 | P0 | Reward on first qualifying top-up | A2 tops up 10 USD with a Stripe test card | A1 and A2 each get exactly 100 cents, ledger source `REFERRAL`; A1's page shows rewarded 1 | Not run |  |
+| R9-REF-06 | P0 | Reward on first qualifying top-up | A2 tops up 10 USD with a real card (refund afterwards) | A1 and A2 each get exactly 100 cents, ledger source `REFERRAL`; A1's page shows rewarded 1 | Not run |  |
 | R9-REF-07 | P0 | No double reward | Resend that Stripe webhook from the Stripe dashboard | Balances and ledger unchanged | Not run |  |
 | R9-REF-08 | P1 | Below the minimum | New referee tops up 5 USD, then 10 USD | Nothing on 5 USD; rewarded once on 10 USD | Not run |  |
-| R9-REF-09 | P1 | USDT does not qualify | Referee tops up with NOWPayments sandbox | No reward (default sources = card only) | Not run |  |
+| R9-REF-09 | P1 | USDT does not qualify | Referee tops up with USDT through NOWPayments (smallest amount allowed) | No reward (default sources = card only) | Not run |  |
 | R9-REF-10 | P1 | Claim refusals | Claim own code; an unknown code; from an account older than 168 h; after a paid top-up; from A3 | `referral_not_eligible` or `referral_code_unknown`, problem+json, no ledger row | Not run |  |
 | R9-REF-11 | P1 | Claim rate limit | Six claims in an hour from one account | The sixth answers 429 | Not run |  |
 | R9-REF-12 | P0 | Referrer privacy | Compare A1's page and API response after two sign-ups | Counts only, no name, email or id | Not run |  |
@@ -257,7 +283,7 @@ Godance's API is available as MCP tools behind an API key, the gallery is publis
 
 ## Round 14: consumers and experts
 
-Users publish recipes after moderation, experts bring their own provider keys and routing policies, and the repository includes a self-hosting guide. All five workstreams are on `main`: publishing (#53), community pages (#56), BYOK (#54), routing policies and batch fallbacks (#59), and self-hosting (#55). Include all 28 rows below, including R14-RTE. Community, BYOK and user routing policies still need the staging configuration above; merged code does not establish that a deployment has enabled them.
+Users publish recipes after moderation, experts bring their own provider keys and routing policies, and the repository includes a self-hosting guide. All five workstreams are on `main`: publishing (#53), community pages (#56), BYOK (#54), routing policies and batch fallbacks (#59), and self-hosting (#55). Include all 28 rows below, including R14-RTE. Community, BYOK and user routing policies still need the production switches above; merged code does not establish that a deployment has enabled them.
 
 | ID | Pri | Case | Steps | Expected | Result | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -292,7 +318,7 @@ Users publish recipes after moderation, experts bring their own provider keys an
 
 ## Round 15: navigation and existing-feature completion
 
-Five merged streams expose existing workflows and complete billing, adult saved-chat, public discovery and read-only feature status. Use prepared staging/local variants; these cases authorize no production activation. All payment/model responses for this section are synthetic or sandboxed.
+Five merged streams expose existing workflows and complete billing, adult saved-chat, public discovery and read-only feature status. Variants that need other switch values or fixtures run on local builds; these cases authorize no production activation of Round 15 discovery. All payment/model responses for this section are synthetic or sandboxed.
 
 ### 01 — App navigation, library and session boundaries
 
@@ -361,7 +387,7 @@ Use synthetic SSE responses and conversation fixtures. Generation and persistenc
 
 ### 04 — Opt-in site discovery and independent gates
 
-Local parity builds deliberately unset destination variables. Interactive previews instead set `SITE_URL=$SITE`, marketing `PUBLIC_API_BASE`/`PUBLIC_APP_URL`, and app `VITE_API_URL`/`VITE_GALLERY_URL`. Do not compare a staging-configured build to the all-unset parity baseline. Hosting CORS is independent of discovery; Cloudflare default headers and redirect handling are not fully represented by a local emitted-rule fixture.
+Local parity builds deliberately unset destination variables. Interactive previews instead set `SITE_URL=$SITE`, marketing `PUBLIC_API_BASE`/`PUBLIC_APP_URL`, and app `VITE_API_URL`/`VITE_GALLERY_URL`. Do not compare a production-configured build to the all-unset parity baseline. Hosting CORS is independent of discovery; Cloudflare default headers and redirect handling are not fully represented by a local emitted-rule fixture.
 
 | ID | Pri | Case | Steps | Expected | Result | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -372,17 +398,17 @@ Local parity builds deliberately unset destination variables. Interactive previe
 | R15-SIT-05 | P1 | Gallery gate and validation | Local builds: missing media/contact, valid empty content, valid available content, malformed content/config. Repeat available with discovery false/true | Off/empty emits no Gallery destinations; available Gallery works with either discovery value. Malformed input still fails the build; discovery bypasses no validation. | Not run | dev-assisted |
 | R15-SIT-06 | P1 | Comparisons require shared runs | Valid local fixtures: pair below the default minimum 8 shared recipes, then at threshold; inspect pair pages/links | Below threshold no pair page/link; at threshold real pair output/costs, no invented runs or winner claim. | Not run | dev-assisted |
 | R15-SIT-07 | P1 | Separate Run this gate | Gallery available: build with `GALLERY_RUN_THIS=false`, then true; open enabled action without submitting | False hides Gallery Run this while retaining Gallery; true loads the configured Studio/recipe with normal gates, without generating. | Not run | dev-assisted |
-| R15-SIT-08 | P1 | Community matrix | Local fixtures or prepared staging: Community build off, backend off, empty approved content, API failure, then readable approved content; repeat available with discovery false/true | Off/empty/unreadable omits Community output/links; API failure warns and build succeeds. Available approved content is independent of discovery. Pending/rejected submissions stay absent. | Not run | dev-assisted |
-| R15-SIT-09 | P1 | Public index and host CORS | Preview app reads actual staging public Community index: approved direct/canonical redirect, empty/error and blocked-CORS variants | Eligible account can discover readable approved content even with discovery off. Empty/error/CORS-denied or wrong-origin/path redirects hide the CTA; public request sends no credentials. Emitted-header fixtures alone do not prove hosting behavior. | Not run | dev-assisted |
+| R15-SIT-08 | P1 | Community matrix | Local fixtures: Community build off, backend off, empty approved content, API failure, then readable approved content; repeat available with discovery false/true | Off/empty/unreadable omits Community output/links; API failure warns and build succeeds. Available approved content is independent of discovery. Pending/rejected submissions stay absent. | Not run | dev-assisted |
+| R15-SIT-09 | P1 | Public index and host CORS | Preview app reads the actual production public Community index: approved direct/canonical redirect, empty/error and blocked-CORS variants | Eligible account can discover readable approved content even with discovery off. Empty/error/CORS-denied or wrong-origin/path redirects hide the CTA; public request sends no credentials. Emitted-header fixtures alone do not prove hosting behavior. | Not run | dev-assisted |
 | R15-SIT-10 | P1 | Accurate independent documentation | Read `/docs`, `llms.txt`, `llms-full.txt` with discovery off; inspect enabled home/product/pricing against existing contracts | Docs remain available; saved concepts and compare workflow are distinct. Unsupported audio/embeddings and conditional Inputs/BYOK/routing are described accurately; no new editor/readiness promise. Enabled pricing does not claim BYOK is enterprise-only. | Not run |  |
 
 ### 05 — Read-only ADMIN feature configuration
 
-Only backend addition: `GET /v1/admin/features`; UI: `/admin/features`. This panel reports configuration, with no activation controls. Staging variants must be prepared separately, without changing production or placing private configuration in evidence.
+Only backend addition: `GET /v1/admin/features`; UI: `/admin/features`. This panel reports configuration, with no activation controls. Variants other than production's configuration run on local builds; never place private configuration in evidence.
 
 | ID | Pri | Case | Steps | Expected | Result | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| R15-ADM-01 | P0 | Exact redacted schema | Active verified ADMIN with 2FA calls `GET /v1/admin/features`; compare recorded staging configuration | 200, exactly eight booleans: `inputs.enabled`, `inputs.allow_people`, `community.enabled`, `byok.enabled`, `routing_policies.enabled`, `routing_policies.allow_list_restricted`, `referrals.enabled`, `mcp.enabled`. No secrets, addresses/counts, provider details, identities, URLs or readiness claims. Unmodified defaults false except MCP true. | Not run |  |
+| R15-ADM-01 | P0 | Exact redacted schema | Active verified ADMIN with 2FA calls `GET /v1/admin/features`; compare recorded production configuration | 200, exactly eight booleans: `inputs.enabled`, `inputs.allow_people`, `community.enabled`, `byok.enabled`, `routing_policies.enabled`, `routing_policies.allow_list_restricted`, `referrals.enabled`, `mcp.enabled`. No secrets, addresses/counts, provider details, identities, URLs or readiness claims. Unmodified defaults false except MCP true. | Not run |  |
 | R15-ADM-02 | P0 | ADMIN-only access | USER, SUPPORT and FINANCE call endpoint and open `/admin/features`, with/without 2FA; repeat as ADMIN | Non-ADMIN feature API 403. SUPPORT/FINANCE have no Feature status entry: with 2FA the direct page explains ADMIN restriction; without 2FA the existing console enrollment screen appears. Neither fetches feature configuration. USER cannot enter console; eligible ADMIN can. | Not run |  |
 | R15-ADM-03 | P0 | Session and account state | Call with no authentication, API key, unverified ADMIN and inactive ADMIN | Respectively 401, 403, 403, 401; no configuration disclosed. | Not run | dev-assisted |
 | R15-ADM-04 | P0 | 2FA gate | Active verified ADMIN without 2FA opens Feature status and calls API; compare direct feature API as SUPPORT/FINANCE with and without 2FA | ADMIN API 403 `two_factor_required`; console directs to Settings enrollment without showing statuses. SUPPORT/FINANCE direct feature API is always403 without that code, independently of their console enrollment UI. | Not run | dev-assisted |
@@ -404,7 +430,7 @@ These checks span every round; run them last, against the whole build.
 | X-04 | P0 | Spending caps everywhere | Set a user daily cap; spend through chat with images, edits, videos, batches and MCP | Each stops at the cap with 402 (a batch pauses) | Not run |  |
 | X-05 | P0 | Account closure is complete | Close an account that used every feature, including explicitly saved chats | Jobs, files, recipes, batches, saved items, conversations/messages, first touch, profile and credentials gone | Not run |  |
 | X-06 | P1 | 90-day purge | Age jobs past 90 days; run the purge | Prompts, recipe values and batch row values redacted; input files released; saved jobs kept | Not run | dev-assisted |
-| X-07 | P0 | No secrets or transcripts in diagnostics | Search staging logs for `gd_live_`, provider-key prefixes and synthetic uploaded-file markers; check a distinctive synthetic chat marker in logs, browser storage, URL, console and telemetry | No secret/file markers in logs and no chat text in diagnostics/storage/URLs. Deliberate Send/Save request bodies may contain synthetic chat content; do not publish those bodies or real transcripts as evidence | Not run | dev-assisted |
+| X-07 | P0 | No secrets or transcripts in diagnostics | Search production logs for `gd_live_`, provider-key prefixes and synthetic uploaded-file markers; check a distinctive synthetic chat marker in logs, browser storage, URL, console and telemetry | No secret/file markers in logs and no chat text in diagnostics/storage/URLs. Deliberate Send/Save request bodies may contain synthetic chat content; do not publish those bodies or real transcripts as evidence | Not run | dev-assisted |
 | X-08 | P1 | OpenAI drop-in | Follow `docs/openai-dropin-verification.md`: chat, images with a sync key, `images.edit`, videos | Every step passes; record results in that file | Not run |  |
 | X-09 | P1 | Themes and screen sizes | Check Menu, Dashboard, Studio, Recipes/bookmarks, Compare, Batches, API keys, Settings inputs, Invite, Following, Billing/recharge review, Chat/history, ADMIN Feature status and discovery-on site in light/dark, desktop/phone/320px | No horizontal page overflow, clipped controls or unreadable text; test long saved-chat titles and synthetic data | Not run |  |
 | X-10 | P1 | Accessibility | Keyboard only and a screen reader on the same pages; use Enter/Space on Menu, saved-chat controls and site disclosures; open/cancel recharge review | Every control reachable and labelled; current destination exposed; modal focus stays inside and restores on close; job/batch/loading/save/error status changes announced | Not run |  |
@@ -414,12 +440,12 @@ These checks span every round; run them last, against the whole build.
 
 Answer these before the run starts; each one blocks the rows named.
 
-- [ ] **Staging build and switches.** Confirm each staging surface contains the relevant Round 15 changes from integration `22b4f47bb89cf91c6325e5237c8c7199ccea4c33`; record each build commit, API/app/site origins and runtime/build settings. Provide separate discovery-off/on staging builds and all required off/empty/available/failure fixtures. Production rollout flags stay off. Run all 28 Round 14 rows as regressions as well as the new Round 15 cases.
-- [ ] **Staging addresses and accounts.** Who provides `$API`, `$APP`, `$SITE`, A1–A5/unknown-age fixtures, the three staff roles and ADMIN account/2FA denial variants? Confirm app gallery/public-index reads use staging.
+- [ ] **Builds and switches.** Confirm each production surface contains the relevant Round 15 changes from integration `22b4f47bb89cf91c6325e5237c8c7199ccea4c33`; record each build commit and runtime/build settings. Provide discovery-on local builds and all required off/empty/available/failure fixtures. `PUBLIC_SITE_DISCOVERY_ENABLED` stays off in production. Run all 28 Round 14 rows as regressions as well as the new Round 15 cases.
+- [ ] **Test accounts.** Who provides A1–A5/unknown-age fixtures, the three staff roles and ADMIN account/2FA denial variants on production?
 - [ ] **Developer help.** Who supports dev-assisted time travel, log/DTO/state inspection, deterministic build parity and delayed/failed/lost-response injection? The account-switch harness must keep the same document alive; a full reload would cancel the obsolete request and hide the regression.
-- [ ] **Payment and provider setup.** Confirm Stripe/NOWPayments test mode and stubs for Round 15; no real charge or paid model call is needed for its cases. Agree a budget and use current deployed estimates for any older cases that require real staging providers.
+- [ ] **Payment and provider budget.** Round 15 cases need no real charge or paid model call: confirm the stubs. Older cases charge real cards and call real providers on production: agree a budget, the amounts and how test payments are refunded.
 - [ ] **Auto-recharge wording.** The single `DRAFT_AUTO_RECHARGE_CONSENT` source remains marked for operator review before rollout. Who reviews the wording? Testing the confirmation flow does not approve production consent text or enable charging.
-- [ ] **Site content and host.** Who supplies approved synthetic staging content and the real staging host/CORS behavior? Never publish QA fixtures as real content; account permission, content/build availability and discovery are independent checks.
-- [ ] **Alicloud region.** X-02, R13-MCP-10 and R14-BYOK-04 need a staging deployment in that region. Does one exist?
-- [ ] **Person check.** Which vision model runs the check on staging, and which consenting staff member's photo is used?
+- [ ] **Site content and host.** Who supplies approved synthetic content for local builds, and who checks the production host/CORS behavior? Never publish QA fixtures as real content; account permission, content/build availability and discovery are independent checks.
+- [ ] **Alicloud region.** X-02, R13-MCP-10 and R14-BYOK-04 need a deployment in that region. Does one exist?
+- [ ] **Person check.** Which vision model runs the check on production, and which consenting staff member's photo is used?
 - [ ] **n8n.** An n8n instance and a Google account for R12-HND-07.
