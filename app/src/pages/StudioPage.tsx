@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ApiError,
   type JobStatus,
@@ -424,22 +424,8 @@ export default function StudioPage({ modality }: { modality: MediaModality }) {
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-fg">Create</h1>
-        <nav aria-label="Studio" className="inline-flex rounded-md border border-border bg-surface p-0.5">
-          {(['IMAGE', 'VIDEO'] as const).map((m) => (
-            <NavLink
-              key={m}
-              to={`/create/${m.toLowerCase()}`}
-              className={({ isActive }) =>
-                `rounded-sm px-4 py-1.5 text-[13px] font-semibold transition-colors ${
-                  isActive ? 'bg-brand-600 text-white' : 'text-fg-muted hover:text-fg'}`}
-            >
-              {m === 'IMAGE' ? 'Image' : 'Video'}
-            </NavLink>
-          ))}
-        </nav>
-      </div>
+      {/* Named as in the main menu, where the other Studio is one link away. */}
+      <h1 className="text-2xl font-bold tracking-tight text-fg">{modality === 'IMAGE' ? 'Image Studio' : 'Video Studio'}</h1>
       <p className="mt-2 text-sm text-fg-muted">
         Each run is a request to the Godance API, priced before you send it.
         What you make is kept in <Link to="/history" className="text-brand-600 hover:underline">History</Link>.

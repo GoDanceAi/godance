@@ -1,17 +1,13 @@
 import { Link } from 'react-router-dom';
 import BatchList from '../components/batch/BatchList';
-import RecipesTabs from '../components/RecipesTabs';
 
 const PAGE_SIZE = 24;
 
-/** /batches — every batch the user has started, newest first. It sits under Recipes. */
+/** /batches — every batch the user has started, newest first. Beside Recipes in the main menu's Library. */
 export default function BatchesPage() {
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-fg">Batches</h1>
-        <RecipesTabs />
-      </div>
+      <h1 className="text-2xl font-bold tracking-tight text-fg">Batches</h1>
       <p className="mt-2 text-sm text-fg-muted">
         A batch runs one of your recipes over the rows of a table. Start one from a recipe's page with Run as batch.
       </p>

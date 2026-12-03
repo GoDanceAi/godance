@@ -4,6 +4,7 @@ import type { QueueItem, ReviewReport } from '../src/lib/community';
 import { GALLERY_ORIGIN } from './api-origin';
 import { AUTHOR, makeQueueItem, makeReport, makeReviewRecipe, serveModeration } from './community';
 import { mediaUrl, serveMedia } from './generation';
+import { mainNav } from './main-nav';
 import { expect, makeUser, problem, test, type MockApi, type Reply } from './mock-api';
 
 // Round 14 brief 02: the moderation queue under /admin, for the roles brief
@@ -63,7 +64,8 @@ test.describe('the moderation queue', () => {
     await signInAs(page, api, 'SUPPORT');
     await page.goto('/admin/community');
 
-    await expect(page.getByRole('link', { name: 'Community' })).toHaveClass(/active/);
+    // Community is in the main menu's Admin section.
+    await expect((await mainNav(page)).getByRole('link', { name: 'Community' })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('heading', { name: 'Queue · 3' })).toBeVisible();
 
     const pending = item(page, 'Teapot still life');
@@ -200,21 +202,22 @@ test.describe('the moderation queue', () => {
 });
 
 test.describe('who may moderate', () => {
-  test('an admin has the Community tab and the queue', async ({ page, api }) => {
+  test('an admin has Community in the menu, and the queue', async ({ page, api }) => {
     await signInAs(page, api, 'ADMIN');
     api.on('GET', '/v1/admin/pricing/proposals', { json: { proposals: [] } });
     await page.goto('/admin/proposals');
 
-    await page.getByRole('link', { name: 'Community' }).click();
+    await (await mainNav(page)).getByRole('link', { name: 'Community' }).click();
     await expect(page).toHaveURL('/admin/community');
     await expect(item(page, 'Teapot still life')).toBeVisible();
   });
 
-  test('finance has no Community tab, and the page refuses it without asking the API', async ({ page, api }) => {
+  test('finance has no Community in the menu, and the page refuses it without asking the API', async ({ page, api }) => {
     await signInAs(page, api, 'FINANCE');
     api.on('GET', '/v1/admin/pricing/proposals', { json: { proposals: [] } });
     await page.goto('/admin/proposals');
-    await expect(page.getByRole('link', { name: 'Proposals' })).toBeVisible();
+    const nav = await mainNav(page);
+    await expect(nav.getByRole('link', { name: 'Proposals' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Community' })).toHaveCount(0);
 
     await page.goto('/admin/community');

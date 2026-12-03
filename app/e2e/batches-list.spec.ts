@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import type { Batch } from '../src/lib/api';
 import { batchId, makeBatch, makeRows, serveBatch, serveBatchList } from './batches';
 import { jobId, makeJob, MODELS, mockEstimates, serveJob, serveJobList, serveMedia } from './generation';
+import { mainNav } from './main-nav';
 import { expect, test, type MockApi } from './mock-api';
 import { makeRecipe, recipeId, serveRecipes } from './user-recipes';
 
@@ -36,8 +37,6 @@ function batches(): Batch[] {
 }
 
 const list = (page: Page) => page.getByRole('list', { name: 'Batches' }).getByRole('listitem');
-const strip = (page: Page) => page.getByRole('navigation', { name: 'Recipes and batches' });
-const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Main' });
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
 test.describe('the batches list', () => {
@@ -124,32 +123,32 @@ test.describe('the batches list', () => {
 });
 
 test.describe('batches sit under Recipes', () => {
-  test('a "Recipes | Batches" strip joins the two lists, and the main navigation keeps its entries', async ({ page, api }) => {
+  test('Recipes and Batches sit side by side in the main menu\'s Library, with no strip of their own on the page', async ({ page, api }) => {
     serveRecipes(api, [makeRecipe()]);
     serveBatchList(api, batches());
     await open(page, api, '/recipes');
 
-    await expect(strip(page).getByRole('link')).toHaveText(['Recipes', 'Batches']);
-    await expect(strip(page).getByRole('link', { name: 'Recipes' })).toHaveAttribute('aria-current', 'page');
-    await expect(strip(page).getByRole('link', { name: 'Batches' })).not.toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('heading', { level: 1, name: 'Recipes' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Recipes and batches' })).toHaveCount(0);
+    const nav = await mainNav(page);
+    await expect(nav.getByRole('link', { name: 'Recipes', exact: true })).toHaveAttribute('aria-current', 'page');
 
-    await strip(page).getByRole('link', { name: 'Batches' }).click();
+    await nav.getByRole('link', { name: 'Batches' }).click();
     await expect(page).toHaveURL('/batches');
     await expect(page.getByRole('heading', { level: 1, name: 'Batches' })).toBeVisible();
-    await expect(strip(page).getByRole('link', { name: 'Batches' })).toHaveAttribute('aria-current', 'page');
-    await expect(strip(page).getByRole('link', { name: 'Recipes' })).not.toHaveAttribute('aria-current', 'page');
 
     // Batches have their own current link in the Library group.
-    await expect(mainNav(page).getByRole('link')).toHaveText(
+    await mainNav(page);
+    await expect(nav.getByRole('link')).toHaveText(
       ['Dashboard', 'Image Studio', 'Video Studio', 'Chat', 'History', 'Recipes', 'Batches', 'API keys', 'MCP documentation', 'Billing', 'Settings']);
-    await expect(mainNav(page).getByRole('link', { name: 'Batches' })).toHaveAttribute('aria-current', 'page');
-    await expect(mainNav(page).locator('[aria-current="page"]')).toHaveCount(1);
+    await expect(nav.getByRole('link', { name: 'Batches' })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
     // One line each, and the page does not scroll sideways, phone included.
-    const heights = await mainNav(page).getByRole('link').evaluateAll((links) => links.map((link) => (link as HTMLElement).offsetHeight));
+    const heights = await nav.getByRole('link').evaluateAll((links) => links.map((link) => (link as HTMLElement).offsetHeight));
     expect(new Set(heights).size).toBe(1);
     expect(await noOverflow(page)).toBe(true);
 
-    await strip(page).getByRole('link', { name: 'Recipes' }).click();
+    await nav.getByRole('link', { name: 'Recipes', exact: true }).click();
     await expect(page).toHaveURL('/recipes');
     await expect(page.getByRole('heading', { level: 1, name: 'Recipes' })).toBeVisible();
     expect(await noOverflow(page)).toBe(true);
@@ -163,12 +162,14 @@ test.describe('batches sit under Recipes', () => {
     await open(page, api, `/batches/${batch.id}`);
 
     await expect(page.getByText('41 of 120 rows finished')).toBeVisible();
-    await expect(mainNav(page).getByRole('link', { name: 'Batches' })).toHaveAttribute('aria-current', 'page');
-    await expect(mainNav(page).getByRole('link', { name: 'History' })).not.toHaveAttribute('aria-current', 'page');
+    const nav = await mainNav(page);
+    await expect(nav.getByRole('link', { name: 'Batches' })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'History' })).not.toHaveAttribute('aria-current', 'page');
 
     await page.goto(`/recipes/${recipeId(1)}/batch`);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Mug on a kitchen shelf');
-    await expect(mainNav(page).getByRole('link', { name: 'Recipes' })).toHaveAttribute('aria-current', 'page');
+    await mainNav(page);
+    await expect(nav.getByRole('link', { name: 'Recipes' })).toHaveAttribute('aria-current', 'page');
   });
 });
 
