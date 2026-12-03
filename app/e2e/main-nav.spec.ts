@@ -1,6 +1,6 @@
 import { MODELS, mockEstimates, serveMedia } from './generation';
 import { mainNav } from './main-nav';
-import { expect, test } from './mock-api';
+import { expect, makeUser, problem, test } from './mock-api';
 import type { Page } from '@playwright/test';
 import { serveRecipes } from './user-recipes';
 
@@ -89,6 +89,39 @@ test.describe('the main menu', () => {
     await expect(nav).toBeHidden();
     // Nothing overflows the page sideways.
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+
+  for (const [role, pages] of [
+    ['ADMIN', ['Proposals', 'Catalog', 'Users', 'Overview', 'Feature status', 'Community']],
+    ['SUPPORT', ['Proposals', 'Catalog', 'Users', 'Overview', 'Community']],
+    ['FINANCE', ['Proposals', 'Catalog', 'Users', 'Overview']],
+  ] as const) {
+    test(`a ${role} has an Admin section with the console's pages for that role`, async ({ page, api }) => {
+      await api.signIn(makeUser({ role, email: 'ada@example.test', twoFactorEnabled: true }));
+      api.on('GET', '/v1/admin/me', { json: { email: 'ada@example.test', role } });
+      api.on('GET', '/v1/admin/pricing/proposals', { json: { proposals: [] } });
+      await page.goto('/admin/proposals');
+
+      const nav = await mainNav(page);
+      await expect(nav.getByRole('list', { name: 'Admin' }).getByRole('link')).toHaveText([...pages]);
+      await expect(nav.getByRole('link', { name: 'Proposals' })).toHaveAttribute('aria-current', 'page');
+      // The console's own tab row is gone; Admin is no link of its own under Account.
+      await expect(page.getByRole('navigation', { name: 'Admin navigation' })).toHaveCount(0);
+      await expect(nav.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0);
+    });
+  }
+
+  test('staff without two-factor sign-in have a single Admin link, which asks for it', async ({ page, api }) => {
+    await api.signIn(makeUser({ role: 'ADMIN', email: 'ada@example.test' }));
+    api.on('GET', '/v1/admin/me', problem(403, 'Turn on two-factor sign-in to use the admin console.', 'two_factor_required'));
+    await page.goto('/dashboard');
+
+    const nav = await mainNav(page);
+    await expect(nav.getByRole('list', { name: 'Account' }).getByRole('link', { name: 'Admin', exact: true })).toHaveAttribute('href', '/admin');
+    await expect(nav.getByRole('button', { name: 'Admin', exact: true })).toHaveCount(0);
+    await expect(nav.getByRole('link', { name: 'Proposals' })).toHaveCount(0);
+    await nav.getByRole('link', { name: 'Admin', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Turn on two-factor sign-in' })).toBeVisible();
   });
 
   test('from the lg breakpoint up it is a column beside the page, with no Menu button', async ({ page, api }) => {

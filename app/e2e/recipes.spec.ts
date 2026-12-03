@@ -468,7 +468,8 @@ test.describe('navigation', () => {
 
     const nav = await mainNav(page);
     await expect(nav.getByRole('link')).toHaveText(
-      ['Dashboard', 'Image Studio', 'Video Studio', 'Chat', 'History', 'Recipes', 'Batches', 'API keys', 'MCP documentation', 'Billing', 'Settings', 'Invite', 'Admin']);
+      ['Dashboard', 'Image Studio', 'Video Studio', 'Chat', 'History', 'Recipes', 'Batches', 'API keys', 'MCP documentation', 'Billing', 'Settings', 'Invite',
+        'Proposals', 'Catalog', 'Users', 'Overview', 'Feature status', 'Community']);
     // One line each: every link is as tall as the shortest label's.
     const heights = await nav.getByRole('link').evaluateAll((links) => links.map((link) => (link as HTMLElement).offsetHeight));
     expect(new Set(heights).size).toBe(1);

@@ -89,7 +89,7 @@ export type IconName =
   | 'dashboard' | 'chat' | 'key' | 'billing' | 'settings'
   | 'copy' | 'chevronRight' | 'arrowRight' | 'plus' | 'book'
   | 'eye' | 'eyeOff' | 'bookmark' | 'bookmarkFilled'
-  | 'create' | 'code' | 'user' | 'menu' | 'close';
+  | 'create' | 'code' | 'user' | 'shield' | 'menu' | 'close';
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   const s = {
@@ -137,6 +137,8 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
       return <svg {...s}><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16" /></svg>;
     case 'user':
       return <svg {...s}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>;
+    case 'shield':
+      return <svg {...s}><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" /></svg>;
     case 'menu':
       return <svg {...s}><path d="M4 6h16M4 12h16M4 18h16" /></svg>;
     case 'close':

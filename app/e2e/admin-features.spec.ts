@@ -1,4 +1,5 @@
 import { mkdir } from 'node:fs/promises';
+import { mainNav } from './main-nav';
 import { expect, makeUser, problem, sessionCleared, sessionStarted, test, type MockApi } from './mock-api';
 import type { UserRole } from '../src/lib/api';
 
@@ -20,7 +21,8 @@ test.describe('read-only admin feature status', () => {
     api.on('GET', '/v1/admin/features', { json: FEATURES });
     await page.goto('/admin/features');
     await expect(page.getByRole('heading', { name: 'Feature status', exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Feature status', exact: true })).toHaveAttribute('aria-current', 'page');
+    // The page is in the main menu's Admin section.
+    await expect((await mainNav(page)).getByRole('link', { name: 'Feature status', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('heading', { name: 'MCP', exact: true }).locator('..')).toContainText('Configured on');
     await expect(page.getByRole('heading', { name: 'Inputs', exact: true }).locator('..')).toContainText('Configured off');
     await expect(page.getByText('Allowlist restriction: configured')).toBeVisible();
@@ -47,6 +49,8 @@ test.describe('read-only admin feature status', () => {
       await staff(api, role);
       await page.goto('/admin/features');
       await expect(page.getByText('Feature status is available to the ADMIN role.')).toBeVisible();
+      const nav = await mainNav(page);
+      await expect(nav.getByRole('link', { name: 'Proposals' })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Feature status' })).toHaveCount(0);
       expect(api.callsTo('GET', '/v1/admin/features')).toEqual([]);
     });
@@ -60,6 +64,7 @@ test.describe('read-only admin feature status', () => {
     api.on('GET', '/v1/admin/features', { json: FEATURES });
     await page.goto('/admin/features');
     await expect(page.getByText('Checking access…')).toBeVisible();
+    await expect((await mainNav(page)).getByRole('link', { name: 'Dashboard' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Feature status' })).toHaveCount(0);
     expect(api.callsTo('GET', '/v1/admin/features')).toEqual([]);
     release();
@@ -147,6 +152,7 @@ test.describe('read-only admin feature status', () => {
     release();
     await page.goto('/admin/features');
     await expect(page.getByText('Feature status is available to the ADMIN role.')).toBeVisible();
+    await expect((await mainNav(page)).getByRole('link', { name: 'Proposals' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Feature status' })).toHaveCount(0);
     await expect(page.getByText('Configured on', { exact: true })).toHaveCount(0);
     expect(api.callsTo('GET', '/v1/admin/features')).toHaveLength(1);

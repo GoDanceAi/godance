@@ -6,6 +6,7 @@ import { useAdmin } from '../lib/admin';
 import { useCommunity } from '../lib/community-context';
 import { useReferral } from '../lib/referral';
 import { carryDestination, destinationFrom } from '../lib/return-to';
+import { MODERATOR_ROLES } from '../pages/admin/CommunityPage';
 import { Icon, LogoLockup, ThemeToggle, type IconName } from './Brand';
 
 interface Props { children: ReactNode }
@@ -20,6 +21,16 @@ const GROUPS: Group[] = [
   { label: 'Account', icon: 'user', links: [{ to: '/billing', label: 'Billing' }, { to: '/settings', label: 'Settings' }] },
 ];
 const MCP_DOCS: MenuLink = { to: 'https://godance.ai/docs/#mcp', label: 'MCP documentation', external: true };
+// The admin console's pages, each for the roles its page serves.
+const ADMIN_PAGES: { link: MenuLink; roles?: readonly string[] }[] = [
+  { link: { to: '/admin/proposals', label: 'Proposals' } },
+  { link: { to: '/admin/catalog', label: 'Catalog' } },
+  { link: { to: '/admin/users', label: 'Users' } },
+  { link: { to: '/admin/overview', label: 'Overview' } },
+  { link: { to: '/admin/features', label: 'Feature status' }, roles: ['ADMIN'] },
+  // Moderation is for the roles the API lets moderate.
+  { link: { to: '/admin/community', label: 'Community' }, roles: MODERATOR_ROLES },
+];
 
 // The sections the reader closed, kept across visits.
 const COLLAPSED_KEY = 'gd-menu-collapsed';
@@ -39,7 +50,7 @@ const holds = (link: MenuLink, path: string) =>
 
 export default function Layout({ children }: Props) {
   const { user, logout } = useAuth();
-  const { isAdmin, needsTwoFactor } = useAdmin();
+  const { isAdmin, role, needsTwoFactor } = useAdmin();
   const { info: referral } = useReferral();
   const { open: communityOpen } = useCommunity();
   const navigate = useNavigate();
@@ -67,9 +78,14 @@ export default function Layout({ children }: Props) {
     if (group.label === 'Library' && communityOpen) links.push({ to: '/following', label: 'Following' });
     if (group.label === 'Developer tools') links.push(MCP_DOCS);
     if (group.label === 'Account' && referral?.enabled) links.push({ to: '/referral', label: 'Invite' });
-    if (group.label === 'Account' && (isAdmin || needsTwoFactor)) links.push({ to: '/admin', label: 'Admin' });
+    // Staff without two-factor sign-in reach one page, which asks for it: a link, not a section.
+    if (group.label === 'Account' && needsTwoFactor) links.push({ to: '/admin', label: 'Admin' });
     return { ...group, links };
   });
+  if (isAdmin) {
+    const pages = ADMIN_PAGES.filter((page) => !page.roles || page.roles.some((each) => each === role));
+    groups.push({ label: 'Admin', icon: 'shield', links: pages.map((page) => page.link) });
+  }
 
   // Every section starts open. One the reader closes stays closed until they open it, or until
   // one of its pages is shown.
