@@ -12,7 +12,7 @@ import {
   serveJobList,
   serveMedia,
 } from './generation';
-import { closeMainNav, mainNav } from './main-nav';
+import { mainNav } from './main-nav';
 import { expect, test, type MockApi } from './mock-api';
 
 // Five minutes after the fixtures' jobs were made.
@@ -374,11 +374,13 @@ test.describe('the dashboard and the nav', () => {
 
     await nav.getByRole('link', { name: 'Image Studio' }).click();
     await expect(page).toHaveURL('/create/image');
+    await expect(page.getByRole('heading', { level: 1, name: 'Image Studio' })).toBeVisible();
     await mainNav(page);
     await expect(nav.getByRole('link', { name: 'Image Studio' })).toHaveAttribute('aria-current', 'page');
-    await closeMainNav(page);
-    await page.getByRole('link', { name: 'Video', exact: true }).click();
+    // The other Studio is one link away in the menu; the page has no switch of its own.
+    await nav.getByRole('link', { name: 'Video Studio' }).click();
     await expect(page).toHaveURL('/create/video');
+    await expect(page.getByRole('heading', { level: 1, name: 'Video Studio' })).toBeVisible();
     await mainNav(page);
     await expect(nav.getByRole('link', { name: 'Video Studio' })).toHaveAttribute('aria-current', 'page');
 
